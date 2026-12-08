@@ -1,0 +1,14 @@
+{
+  "preset": "我的预制",
+  "routing": "stereo_lr",
+  "commanded": {},
+  "gestures": [
+    {
+      "target": "co_timbre",
+      "begin_s": 2,
+      "end_s": 3,
+      "direction": "up",
+      "amount": "small"
+    }
+  ]
+}

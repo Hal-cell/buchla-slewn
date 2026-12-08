@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Slewn | Buchla 程序面板</title>
+<style>
+:root{color-scheme:dark;--paper:#e6e9de;--muted:#aeb6a7;--lit:#dbedaa;--line:#424a42;--case:#252c28}
+*{box-sizing:border-box}
+body{margin:0;background:#161b18;color:var(--paper);font:15px/1.5 "Inter","PingFang SC",sans-serif;}
+main{max-width:1100px;padding:clamp(18px,4vw,52px);margin:0 auto}
+header{display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin-bottom:22px}
+h1{font:500 clamp(24px,3.5vw,43px)/1.1 "Baskervville",Georgia,serif;margin:0}
+.status{font:12px "IBM Plex Mono",monospace;color:var(--muted)}
+.unit{padding:clamp(14px,2.4vw,28px);background:var(--case);border:1px solid #5c635a;border-radius:16px;box-shadow:0 12px 35px #090d092b;}
+.rack{display:grid;grid-template-columns:1.12fr 1fr;gap:clamp(16px,3vw,36px);align-items:center}
+.screen{background:#101714;color:var(--lit);border:7px solid #161a17;border-radius:8px;padding:4%;width:100%;aspect-ratio:3/2;position:relative;display:flex;flex-direction:column;font:clamp(11px,1.3vw,15px)/1.2 "IBM Plex Mono",monospace}
+.screenhead,.foot{display:flex;justify-content:space-between;align-items:center;gap:5px}
+.screenhead{border-bottom:1px solid #435744;padding-bottom:8px}
+#prog{font-weight:600;font-size:1.15em}.tag{color:#98ad91}.readings{display:grid;grid-template-columns:repeat(4,1fr);gap:12px 7px;flex:1;align-content:center}
+.readings label{color:#a5b798;display:block;font-size:.75em}.readings b{font-size:1.22em;font-weight:500}
+.meter{height:2px;background:#39473b;margin-top:5px}.meter i{display:block;background:var(--lit);height:100%}
+.foot{border-top:1px solid #435744;padding-top:7px;color:#a5b798;font-size:.77em}
+.controls{display:grid;grid-template-columns:repeat(4,1fr);gap:10px 7px}.encwrap,.keywrap{text-align:center}
+.enc,.key{cursor:pointer;touch-action:none;color:inherit;border:1px solid #777e70}
+.enc{width:clamp(37px,5vw,58px);height:clamp(37px,5vw,58px);border-radius:50%;background:linear-gradient(145deg,#535d55,#262d29);box-shadow:0 3px 6px #101411;position:relative}
+.enc:after{content:"";display:block;position:absolute;top:11%;left:48%;width:3px;height:22%;background:#d1d4c9;border-radius:1px;transform-origin:50% 176%;transform:rotate(var(--rot,0deg))}
+.encwrap small,.keywrap small{color:var(--muted);font-size:10px;display:block;white-space:nowrap}
+.key{background:#3b423d;border-radius:5px;padding:5px 0;width:80%;max-width:58px;font:bold 12px monospace;margin-top:3px}
+.key.on{background:#eff3e6;color:#202822;border-color:#fff}.key.head{outline:2px solid #aec98c;outline-offset:2px}
+.toolbar{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin:20px 0 6px}
+.toolbar button, select{background:#29312b;border:1px solid #545e52;border-radius:6px;color:var(--paper);padding:7px 10px;font:inherit}
+button:focus-visible,select:focus-visible{outline:2px solid var(--lit)}
+p{color:var(--muted);max-width:72ch}.screenmenu{position:absolute;inset:0;background:#101714;padding:7%;z-index:2}
+.screenmenu[hidden]{display:none}.choice{padding:6px}.choice.sel{background:#c7d9a6;color:#172219}
+output{font:13px "IBM Plex Mono",monospace;color:#c4cdbd}
+@media(max-width:700px){.rack{grid-template-columns:1fr}.screen{font-size:clamp(13px,3.5vw,20px)}.controls{max-width:460px}.enc{width:46px;height:46px}header{flex-wrap:wrap}}
+</style>
+<main><header><h1>Buchla Slewn</h1><span class="status">T2.7 · 离线面板</span></header>
+<div class="unit"><div class="rack"><div class="screen" aria-label="显示屏">
+<div class="screenhead"><span id="prog"></span><span class="tag" id="state"></span></div>
+<div class="readings" id="values"></div><div class="foot"><span id="footer"></span><span>E8 · MENU</span></div>
+<div id="menu" class="screenmenu" hidden></div></div>
+<div><div class="controls" id="encs"></div><div class="controls" id="keys" style="margin-top:15px"></div></div></div></div>
+<div class="toolbar"><label>当前程序 <select id="choose"><option value="ai">AI + Capture</option><option value="seq">Sequencer</option></select></label>
+<button id="transport" hidden>开始播放</button><output id="log" aria-live="polite">本地预览 · 未连接琴</output></div>
+<p>在旋钮上向上或向下拖动，也可以用滚轮调整。点按键查看灯光和步位变化。长按 E8 进入程序菜单，转 E8 选择，再短按确认。Sequencer 中短按 E1 开始或停止。AI 页按 K5 录制，动作结束后短按 E1 标记，用 E1–E4 选择参数、方向、幅度和持续时间，短按 E8 保存。网页可预演操作。</p></main>
+<script src="panel.js"></script><script>
+"use strict";
+const $=id=>document.getElementById(id), key="slewn.t27.panel.v1";
+let saved=null; try{saved=JSON.parse(localStorage.getItem(key))}catch{}
+const panel=new SlewnPanel.Panel(saved,event=>{
+  const labels={release_offsets:"撤回 AI 偏移",request_assist:"请求 AI 协助",record_start:"标记录制开始",record_stop:"标记录制结束",program:"已切换程序"};
+  if (event.type==="note_on") $("log").textContent="步 "+(event.step+1)+" · "+SlewnPanel.noteName(event.note);
+  else if (labels[event.type]) $("log").textContent=labels[event.type];
+});
+function save(){try{localStorage.setItem(key,JSON.stringify(panel.persist()))}catch{}}
+const clock=()=>performance.now(), encs=[], keys=[], vals=[];
+function attach(btn,kind,i){
+  let pointer=null,last=0,turn=false;
+  btn.addEventListener("pointerdown",e=>{
+    if(pointer!==null||e.button!==0)return;
+    pointer=e.pointerId;btn.setPointerCapture(pointer);last=e.clientY;turn=false;
+    if(kind==="key")panel.contact("key",i,true,clock());
+    // E8 holds are cancellable on a drag; sending a short click on release avoids changing programs by turning.
+    if(kind==="push" && i===7)panel.contact("push",i,true,clock());
+    paint();
+  });
+  btn.addEventListener("pointermove",e=>{
+    if(pointer!==e.pointerId || kind!=="push")return;
+    const ticks=Math.trunc((last-e.clientY)/5);
+    if(ticks){if(i===7 && !turn){const press=panel.held.get("push7");if(press)press.consumed=true;}
+      turn=true;last-=ticks*5;panel.turn(i,ticks);save();paint();}
+  });
+  function finish(e,cancel){
+    if(pointer!==e.pointerId)return;
+    pointer=null;const now=clock();
+    if(kind==="push" && i!==7 && !turn && !cancel)panel.contact(kind,i,true,now);
+    if(kind==="push" && i===7 && cancel){const press=panel.held.get("push7");if(press)press.consumed=true;}
+    panel.contact(kind,i,false,now);save();paint();
+  }
+  btn.addEventListener("pointerup",e=>finish(e,false));btn.addEventListener("pointercancel",e=>finish(e,true));
+  btn.addEventListener("keydown",e=>{
+    if(kind==="push" && ["ArrowUp","ArrowDown"].includes(e.key)){
+      e.preventDefault();panel.turn(i,e.key==="ArrowUp"?1:-1);save();paint();
+    } else if(["Enter"," "].includes(e.key)){e.preventDefault();if(!e.repeat)panel.contact(kind,i,true,clock());paint();}
+  });
+  btn.addEventListener("keyup",e=>{if(["Enter"," "].includes(e.key)){e.preventDefault();panel.contact(kind,i,false,clock());save();paint();}});
+  if(kind==="push")btn.addEventListener("wheel",e=>{e.preventDefault();panel.turn(i,e.deltaY>0?-1:1);save();paint();},{passive:false});
+}
+for(let i=0;i<8;i++){
+  const ew=document.createElement("div");ew.className="encwrap";ew.innerHTML='<button class="enc" aria-label="E'+(i+1)+'"></button><small>E'+(i+1)+'</small>';$("encs").append(ew);
+  const kw=document.createElement("div");kw.className="keywrap";kw.innerHTML='<button class="key">K'+(i+1)+'</button><small></small>';$("keys").append(kw);
+  encs.push(ew.firstChild);keys.push(kw);attach(encs[i],"push",i);attach(kw.firstChild,"key",i);
+  const v=document.createElement("div");v.innerHTML="<label></label><b></b><div class='meter'><i></i></div>";$("values").append(v);vals.push(v);
+}
+function paint(){
+  const v=panel.view(),ai=v.program==="ai";$("choose").value=v.program;
+  $("prog").textContent=ai?"AI + CAPTURE":"SEQUENCER";
+  $("state").textContent=ai?(panel.assist?"ASSIST":"BYPASS"):(v.playing?"PLAY":"STOP");
+  $("footer").textContent=ai?"SCENE "+("ABCD"[v.scene])+(panel.hold?" · HOLD":"")+(panel.record?" · REC":""):"112 BPM · 1/16 · 8 STEPS";
+  $("menu").hidden=v.menu===null && !v.annotation;
+  if(v.annotation)$("menu").textContent="LABEL · E1–4  "+v.annotation.join(" / ")+"   E8 保存 · E7 取消";
+  if(v.menu!==null)$("menu").innerHTML="<p>PROGRAM</p>"+["AI + Capture","Sequencer"].map((n,i)=>'<div class="choice '+(i===v.menu?"sel":"")+'">'+n+"</div>").join("");
+  v.enc.forEach((e,i)=>{vals[i].children[0].textContent=e.label;vals[i].children[1].textContent=e.value;
+    vals[i].querySelector("i").style.width=(e.fraction*100)+"%";encs[i].style.setProperty("--rot",(e.fraction*260-130)+"deg");
+    encs[i].setAttribute("aria-label","E"+(i+1)+" "+e.label+" "+e.value);
+    keys[i].firstChild.className="key"+(v.leds[i]?" on":"")+(v.cursor===i?" head":"");
+    keys[i].firstChild.setAttribute("aria-pressed",String(v.leds[i]));keys[i].lastChild.textContent=v.keys[i];});
+  $("transport").hidden=ai;$("transport").textContent=v.playing?"停止":"开始播放";
+}
+$("choose").onchange=()=>{panel.select($("choose").value);save();paint()};
+$("transport").onclick=()=>{let n=clock();panel.contact("push",0,true,n);panel.contact("push",0,false,n);paint()};
+let lastCursor,lastMenu;
+function loop(now){panel.tick(now);if(panel.cursor!==lastCursor||panel.menu!==lastMenu){paint();lastCursor=panel.cursor;lastMenu=panel.menu;}requestAnimationFrame(loop);}
+document.addEventListener("visibilitychange",()=>{if(document.hidden){panel.stop();panel.held.clear();paint();}});
+paint(); requestAnimationFrame(loop);
+</script></html>

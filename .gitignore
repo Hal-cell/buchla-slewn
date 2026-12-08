@@ -1,0 +1,8 @@
+.DS_Store
+__pycache__/
+*.py[cod]
+*.kicad_prl
+*-backups/
+fp-info-cache
+~*.lck
+*.blend1

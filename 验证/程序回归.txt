@@ -1,0 +1,41 @@
+test_daw_import_and_forward_model (test_audio.StereoTests.test_daw_import_and_forward_model) ... ok
+test_device_identity_and_ambiguity (test_audio.StereoTests.test_device_identity_and_ambiguity) ... ok
+test_command_and_pitch_settling (host_write_test.Host.test_command_and_pitch_settling) ... ok
+test_hash_changes_with_calibration (host_write_test.Host.test_hash_changes_with_calibration) ... ok
+test_rejects_replay_and_skips_uncalibrated_notes (host_write_test.Host.test_rejects_replay_and_skips_uncalibrated_notes) ... ok
+test_release_before_settle (host_write_test.Host.test_release_before_settle) ... ok
+test_bad_arming_conditions (host_write_test.Protocol.test_bad_arming_conditions) ... ok
+test_default_closed (host_write_test.Protocol.test_default_closed) ... ok
+test_gate_mutual_exclusion_and_maximum_width (host_write_test.Protocol.test_gate_mutual_exclusion_and_maximum_width) ... ok
+test_readback_and_stale_generation (host_write_test.Protocol.test_readback_and_stale_generation) ... ok
+test_rejected_messages_and_power_cut (host_write_test.Protocol.test_rejected_messages_and_power_cut) ... ok
+test_time_slew_and_expired_target (host_write_test.Protocol.test_time_slew_and_expired_target) ... ok
+test_alias_matches_linux_number_independently (test_radxa_frontpanel.AdapterTest.test_alias_matches_linux_number_independently) ... ok
+test_bit_order (test_radxa_frontpanel.AdapterTest.test_bit_order) ... ok
+test_led_registers (test_radxa_frontpanel.AdapterTest.test_led_registers) ... ok
+test_rgb565_rendering (test_radxa_frontpanel.AdapterTest.test_rgb565_rendering) ... ok
+test_runner_and_graceful_stop (test_radxa_frontpanel.AdapterTest.test_runner_and_graceful_stop) ... ok
+
+----------------------------------------------------------------------
+Ran 17 tests in 0.845s
+
+OK
+✔ One physical encoder and key have different meanings in both programs (0.637208ms)
+✔ A held key is never reinterpreted across program generations (0.083542ms)
+✔ E8 enters launcher, release does not confirm, turning previews, short press selects (0.098417ms)
+✔ Switching and disabling a sounding step release exactly one note; stalls do not burst (0.097042ms)
+✔ Hold and record do not arm assist; changing programs invalidates runtime state (0.083417ms)
+✔ Persistence restores edits while playback/assist remain off; invalid snapshots default (0.479917ms)
+✔ Each bit maps to its physical K, switch and AB; active-low keys debounce after startup (0.636417ms)
+✔ Quadrature yields one detent each way and rejects an invalid two-bit jump (0.1345ms)
+✔ All eight steps can be independently toggled and retuned; muted steps emit no gates (0.305583ms)
+✔ interleaved samples survive irregular USB reads, pre-roll, and final header rewrite (18.710541ms)
+✔ panel labels the preceding gesture on the sample timeline and K8 releases during annotation (0.484334ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 56.696542

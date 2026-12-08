@@ -1,0 +1,27 @@
+T2.10 双路录音、手势标注和听感建议
+
+先用 ES-9
+在 DAW 将 Easel 的两个线路输出录成独立的两轨或一个立体声文件，固定两个声道的顺序。先只给 A 送信号，再只给 B 送信号，核对通道表与电平。导出 48 kHz 整数 PCM WAV，支持 16、24、32 bit；浮点工程先导出整数 PCM。导出多通道文件时用 --pair 指定两个实际声道，编号从 1 开始。WAVE_FORMAT_EXTENSIBLE 建议使用 Python 3.12 或以上。导入后统一保存为 16 bit，以便以后和板载录音一致比较。程序需要 NumPy。
+把《手势示例.json》拷贝一份，改成真实预制名称与动作时间（秒）。音色参数的标识可用 co_timbre，也可以为手动实验填其他推子名。commanded 字段只填确实发给卡的控制值；手推的位置不明时让它保持空对象。routing 取 stereo_lr、dry_wet 或 independent_ab。不要把一路信号拆成两路来验证独立性。
+  python3 import_take.py 双路实录.wav 我的标注.json ./takes --pair 1 2
+  python3 train_audio.py ./takes ./本次模型.json
+训练器将每声道的 RMS、电平起伏和七段频带分别建模。模型按预制、输入接法、目标、方向和幅度分组，保存中位效果和离散度。切预制、动作时间重叠、样本不完整、纯静音或削波的窗口会剔除。相同立体声录音和同一动作锚点的重复导入计一次。模型文件用新文件名，避免覆盖原训练。
+同一设置下至少三份独立小幅动作录音有一致趋势时，可比较当前与目标声音。两个输入文件均为与训练同接线的双声道 48 kHz PCM16，默认使用末尾 0.5 秒，也可用 --current-end 和 --goal-end 选择结束秒数。程序输出人工试听的下一步建议或 null。
+  python3 audio_adviser.py ./本次模型.json 现在.wav 目标.wav --preset 我的预制 --routing stereo_lr
+
+在 T2.10 载板上录音
+运行环境为 Linux、ALSA 的 arecord、Node.js、Python 3、libgpiod 2.x Python 绑定及 smbus2。显示适配器另需已初始化的 HS35B01A 480×320 RGB565 专用 framebuffer、Pillow 与 DejaVu 字体。先在琴外接线，两条普通 3.5 mm 单声道 TS 线分别接 J901（左）和 J903（右），两个插座的套筒均接地；用 USB-C 公对公数据线把 J902 接到 Radxa 的 USB-C 2 HOST。python3 find_audio.py 通过 USB 08bb:29c0 和 ALSA 的录音端识别设备。多个同型设备可用 --usb-port 指明 sysfs 中的物理拓扑位置。每次启动重新查卡号。
+  python3 find_audio.py
+  arecord -l
+gpiodetect 中找标签为 gpio3 的设备，i2cdetect -l 中找 i2c5 对应编号；将下面示例的 N、M 和 hw:卡号,设备号替换为实际值。UI 输入扫描占 J7 物理脚 15、35、36，按键灯占 I²C5。初次可先只运行采集与面板扫描，确认专用屏驱动名后再追加 --framebuffer /dev/fbN --fb-name 实际驱动名。
+  python3 radxa_frontpanel.py --gpiochip /dev/gpiochipN --i2c-bus M --state ./local/panel.json --audio-device hw:卡号,设备号 --audio-routing stereo_lr --preset-id 我的预制
+在 AI + Capture 页按 K5 开始录制。推完一个琴上推子就短按 E1，记录动作结束的样本位置。接着 E1 选目标，E2 选上/下，E3 选幅度，E4 选刚才动作持续的近似时间。短按 E8 保存或短按 E7 取消。标注时间以实际收到的音频帧为基准；手按键和 USB/ALSA 缓冲均有延迟，精确实验可在 DAW 校正。再按 K5 停止；每次产生 local/takes 下的一对 stereo.wav 与 events.jsonl。音频中断会标记该次录音。K1–K4 切换卡上 AI 宏场景，它和真琴的预制身份是两个字段。长按 E8 选程序；Sequencer 页 8 个键开关对应步，8 个旋钮编辑音高，短按 E1 开始/停止。
+若另一程序实际向卡下发了预制，可用 --preset-state 给出它原子更新的 JSON 文件，格式见《手势示例.json》中的 preset 和 commanded 两个字段，值为已经发送的数值。接收端每 100 ms 检查一次并将变化落进录音事件。只手推时用 --preset-id 标记，不填猜测的数值。
+浏览器可直接打开同目录《面板预览.html》试操作，无需外网。预览中的录制只演示面板状态。实卡用 K8 撤回协助请求。当前 AI 音色建议不会直接触发 UART 写回。
+
+台架写回程序
+Pico 的 MicroPython 主文件为 Pico写回/main.py，和 control.py 放在 Pico 文件系统同一级。出厂没有 bench_calibration.py 时，所有 11 路上限为零、所有脉冲关闭。主机 CLI 使用 pyserial，115200 波特；物理 UART 及复用请与 Controls 图页对照，避免串口被登录控制台占用。
+  python3 host_write.py --help
+  python3 host_write.py --port 实际UART设备 status
+  python3 host_write.py --port 实际UART设备 off
+录音不依赖开通写回。台架校准记录要对应具体琴和等效负载，记录 unit、measurement_record、各已测 targets 的 max_u16 / slew_per_s 以及实测合格的 pulse_outputs。host_write.py 的 build-config 生成匹配的 Pico 配置，两端校准标识必须一致。set/pulse/route/bridge 需要 --profile 和 --confirm BENCH-CALIBRATED，同时板上许可和锁存必须有效。限时、断电、拔帽、关程序分别检查后再试真琴。未配音高表时不假设 MIDI note 与 PWM 码成比例。

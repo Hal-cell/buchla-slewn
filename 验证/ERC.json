@@ -1,0 +1,56 @@
+{
+    "$schema": "https://schemas.kicad.org/erc.v1.json",
+    "coordinate_units": "mm",
+    "date": "2026-12-06T21:05:19",
+    "ignored_checks": [
+        {
+            "description": "Global label only appears once in the schematic",
+            "key": "single_global_label"
+        },
+        {
+            "description": "Four connection points are joined together",
+            "key": "four_way_junction"
+        },
+        {
+            "description": "SPICE model issue",
+            "key": "simulation_model_issue"
+        },
+        {
+            "description": "Assigned footprint doesn't match footprint filters",
+            "key": "footprint_filter"
+        }
+    ],
+    "included_severities": [
+        "error",
+        "warning"
+    ],
+    "kicad_version": "10.0.8",
+    "sheets": [
+        {
+            "path": "/",
+            "uuid_path": "/a22062cf-75ea-4f22-88d4-b5ac305ea69c",
+            "violations": []
+        },
+        {
+            "path": "/Audio/",
+            "uuid_path": "/a22062cf-75ea-4f22-88d4-b5ac305ea69c/a354a3ad-9221-4607-b8d3-b3ec211cce4f",
+            "violations": []
+        },
+        {
+            "path": "/Write/",
+            "uuid_path": "/a22062cf-75ea-4f22-88d4-b5ac305ea69c/4142bf30-7c63-4168-b4ad-dabe31c2d070",
+            "violations": []
+        },
+        {
+            "path": "/Controls/",
+            "uuid_path": "/a22062cf-75ea-4f22-88d4-b5ac305ea69c/71a3b268-d33b-490a-aaea-5818426cf5db",
+            "violations": []
+        },
+        {
+            "path": "/Key lighting/",
+            "uuid_path": "/a22062cf-75ea-4f22-88d4-b5ac305ea69c/56a632eb-ddc5-5099-9a33-d78ec6cc1143",
+            "violations": []
+        }
+    ],
+    "source": "EaselCapture.kicad_sch"
+}
